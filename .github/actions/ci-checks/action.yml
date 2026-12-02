@@ -1,0 +1,63 @@
+name: R checks and OSV scan
+description: Run the repository's R lint and dependency vulnerability checks
+
+runs:
+  using: composite
+  steps:
+    - name: Prepare R library cache
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/R/library"
+        echo "R_LIBS_USER=$RUNNER_TEMP/R/library" >> "$GITHUB_ENV"
+
+    - name: Set up R
+      uses: r-lib/actions/setup-r@v2
+      with:
+        r-version: "4.6.1"
+
+    - name: Install system dependencies for lintr
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install --yes libxml2-dev
+
+    - name: Cache R linting dependencies
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/R/library
+        key: ${{ runner.os }}-${{ runner.arch }}-R-4.6.1-lintr-v1
+
+    - name: Install linting tools
+      shell: bash
+      run: |
+        Rscript -e "if (!requireNamespace('lintr', quietly = TRUE)) install.packages('lintr', repos='https://cloud.r-project.org')"
+
+    - name: Lint R files
+      shell: bash
+      run: |
+        Rscript -e "lintr::lint_dir(path = normalizePath('aqbat'), linters = lintr::linters_with_defaults(object_name_linter = NULL, line_length_linter = lintr::line_length_linter(120)))"
+
+    - name: Set up Go for OSV-Scanner
+      uses: actions/setup-go@v5
+      with:
+        go-version: "1.25.4"
+
+    - name: Prepare Go cache directories
+      shell: bash
+      run: |
+        mkdir -p "$(go env GOPATH)/bin" "$(go env GOPATH)/pkg/mod" "$(go env GOCACHE)"
+
+    - name: Cache OSV-Scanner and Go build dependencies
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/go/bin/osv-scanner
+          ~/go/pkg/mod
+          ~/.cache/go-build
+        key: ${{ runner.os }}-${{ runner.arch }}-go1.25.4-osv-scanner-v2.3.0
+
+    - name: Install and run OSV-Scanner
+      shell: bash
+      run: |
+        if [ ! -x "$(go env GOPATH)/bin/osv-scanner" ]; then
+          go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.3.0
+        fi
+        "$(go env GOPATH)/bin/osv-scanner" scan -L ./aqbat/renv.lock

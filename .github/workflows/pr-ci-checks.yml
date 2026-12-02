@@ -1,0 +1,46 @@
+name: PR CI checks
+
+on:
+  workflow_call:
+  pull_request:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Optional reason for manual run
+        required: false
+        default: Manual validation
+        type: string
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  createRunner:
+    uses: hs/createEphemeralUbuntuRunner/.github/workflows/createEphemeralUbuntuRunner.yml@main
+    with:
+      environment: "lz-client-hecsb-psd-aqbatwe-dt"
+    secrets:
+      AZURE_CREDENTIALS: ${{ secrets.HECSB_PSD_AQBATWE_CICDLZSP_DT }}
+
+  ci-checks:
+    name: R checks and OSV scan
+    needs: createRunner
+    runs-on: [lz-client-hecsb-psd-aqbatwe-dt]
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run R checks and OSV scan
+        uses: ./.github/actions/ci-checks

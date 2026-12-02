@@ -60,14 +60,21 @@ $(document).ready(function() {
     return null;
   }
 
+  function initializeWetTables(root) {
+    var $root = $(root || document);
+    $root.find('table:not(.wb-tables)')
+      .addClass('wb-tables table table-striped table-hover')
+      .attr('data-wb-tables', '{"ordering" : true, "searching" : false, "paging" : false, "info" : false, "lengthChange" : false}');
+
+    $root.find('.wb-tables').trigger('wb-init.wb-tables');
+  }
+
+  window.aqbatInitWetTables = initializeWetTables;
+
   // Listen for Shiny output updates
   $(document).on('shiny:value', function(event) {
     setTimeout(function() {
-      $('table:not(.wb-tables)')
-        .addClass('wb-tables table table-striped table-hover')
-        .attr('data-wb-tables', '{"ordering" : true, "searching" : false, "paging" : false,  "info" : false, "lengthChange" : false}' )
-
-      $( ".wb-tables" ).trigger( "wb-init.wb-tables" );
+      initializeWetTables(document);
     }, 0);
   });
 

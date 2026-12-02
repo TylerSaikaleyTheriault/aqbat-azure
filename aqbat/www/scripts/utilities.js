@@ -57,15 +57,51 @@ $(document).ready(function () {
   }
 
 
-  wb.init(document);
-  wb.init(document);
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.onload = resolve;
+      script.onerror = function () {
+        reject(new Error('Failed to load ' + src));
+      };
+      document.head.appendChild(script);
+    });
+  }
+
+  function loadWetBoew() {
+    if (window.aqbatWetBoewLoadStarted) return;
+    window.aqbatWetBoewLoadStarted = true;
+
+    loadScript('scripts/wet-boew.min.js')
+      .then(function () {
+        return loadScript('scripts/wet-table.js');
+      })
+      .then(function () {
+        if (!window.wb) {
+          throw new Error('WET-BOEW did not initialize');
+        }
+        if (typeof window.aqbatInitWetTables === 'function') {
+          window.aqbatInitWetTables(document);
+        }
+      })
+      .catch(function (error) {
+        console.error('WET-BOEW enhancements could not be loaded:', error);
+      });
+  }
+
   // Get language from #aqbat, or fall back to URL (sante/fr = French) if not set yet
   const currentLang = $('#aqbat').attr('lang') || (window.location.href.includes('sante') || window.location.toString().includes('fr') ? 'fr' : 'en');
 
-  // Add this code right here
   $(document).on('wb-ready.wb', function () {
     $('#full-screen').trigger('open.wb-overlay');
   });
+  if (document.readyState === 'complete') {
+    loadWetBoew();
+  } else {
+    window.addEventListener('load', loadWetBoew, { once: true });
+  }
 
   // console.log(currentLang);
 

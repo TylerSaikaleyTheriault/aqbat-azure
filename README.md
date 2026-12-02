@@ -34,7 +34,7 @@ When appropriate, new developers should be onboarded as maintainers on GitHub. T
 
 Install R & RStudio for windows [here](https://posit.co/download/rstudio-desktop/)
 
-Guoliang, the lead developer of the app, is using R version 4.2.2
+When restoring packages that need compilation from source, install the [Rtools version matching your installed R version](https://cran.r-project.org/bin/windows/Rtools/). This project lockfile records R 4.4.1, so use Rtools44 when using R 4.4.x. After installing Rtools, restart RStudio and verify that `Sys.which("make")` returns a path before running `renv::restore()`.
 
 ### Installation
 
@@ -82,6 +82,7 @@ Some issues will require testing the "full" app, meaning you'll run the index.ht
 
 ### Iframe Integration
 
+- WET-BOEW JavaScript and table enhancements load asynchronously after the page is ready, so they do not block the initial app display. Shiny tables remain hidden until WET-BOEW finishes enhancing each table.
 - **iframeResizer**: The app uses iframeResizer for responsive iframe management
 - **Cross-frame Communication**:
   - Scripts monitor changes within iframes
@@ -156,6 +157,22 @@ This is the pattern used by the deployment workflows in this repo, including the
 ## Docker Setup and Usage
 
 This project uses Docker to containerize the Shiny application for production. Here's how to work with the Docker setup:
+
+### Runtime and CI Versions
+
+The versions below are pinned in the Dockerfiles and CI workflow to keep the application image and automated checks predictable. R package versions are managed separately in `aqbat/renv.lock`.
+
+| Component | Version | Where it is set | Purpose |
+|---|---|---|---|
+| Production Shiny image | `rocker/shiny:4.6.1` | `Dockerfile` | Default image used by `deploy-docker`; pins the Shiny base image and its R runtime. |
+| Alternate Shiny image | `rocker/shiny:4.4.1` | `Dockerfile.shiny` | Used when the Docker workflow is explicitly run with `Dockerfile.shiny`. |
+| R for CI checks | `4.6.1` | `.github/workflows/pr-ci-checks.yml` | Runs R lint checks in a consistent CI environment. |
+| Go for CI | `1.25.4` | `.github/workflows/pr-ci-checks.yml` | Provides the Go toolchain used to install and run OSV-Scanner. |
+| OSV-Scanner | `2.3.0` | `.github/workflows/pr-ci-checks.yml` | Scans the R project dependencies for known vulnerabilities. |
+
+The production Docker image and CI both use R 4.6.1, while the alternate Docker image uses R 4.4.1. The lockfile currently records R 4.4.1 and still needs to be updated and tested against the production runtime. Update these pins deliberately and run validation when changing them.
+
+CI caches the R linting library and OSV-Scanner's Go artifacts using the GitHub Actions cache, which persists across ephemeral runner jobs. The Docker build context excludes local renv libraries and unrelated repository directories; package restore runs before app source is copied so application-only edits can reuse the dependency layer.
 
 ### Prerequisites
 - Docker Desktop installed on your system
@@ -282,12 +299,12 @@ The project uses `renv` for reproducible package management. Here's how to work 
 
 ## Workflows
 
-- **File:** [`.github/workflows/docker-image.yml`](.github/workflows/docker-image.yml) — Deploys the AQBAT Docker image to Azure Container Registry (ACR).
-- **Purpose:** Build the project Docker image, tag it with the run id and `latest`, and push both tags to ACR.
+- **File:** [`.github/workflows/deploy-docker.yaml`](.github/workflows/deploy-docker.yaml) — Validates and publishes the AQBAT Docker image to Azure Container Registry (ACR).
+- **Purpose:** Run R lint and dependency vulnerability checks, build and smoke-test the selected Docker image, then push the run-specific and `latest` tags to ACR.
 - **Trigger:** Manual (`workflow_dispatch`).
 - **Jobs:**
-   - `createRunner`: calls the reusable runner workflow [`hs/createEphemeralUbuntuRunner/.github/workflows/createEphemeralUbuntuRunner.yml@main`](https://github.hc-sc.gc.ca/hs/createEphemeralUbuntuRunner/blob/main/.github/workflows/createEphemeralUbuntuRunner.yml) to provision an ephemeral Ubuntu runner.
-   - `build-and-push`: runs on the ephemeral runner, builds the image with `docker build`, tags, and pushes to the registry.
+   - `Provision ephemeral runner`: calls the reusable runner workflow [`hs/createEphemeralUbuntuRunner/.github/workflows/createEphemeralUbuntuRunner.yml@main`](https://github.hc-sc.gc.ca/hs/createEphemeralUbuntuRunner/blob/main/.github/workflows/createEphemeralUbuntuRunner.yml) to provision an ephemeral Ubuntu runner.
+   - `Lint, scan, build, and publish image`: runs checks, builds and smoke-tests the image, then pushes it to ACR on that runner.
 - **Key actions & dependencies:** `actions/checkout@v4`, `docker/setup-docker-action@v4`, `azure/login@v2`, and the org-provided `hs/createEphemeralUbuntuRunner` reusable workflow.
 - **Required secrets / inputs:** The caller maps a repository secret to `AZURE_CREDENTIALS` (example secret name in this repo: `DTB-DEVOPS-LZ-CICDLZSP-DT`). That secret must contain valid Azure service principal JSON including a `subscriptionId` field.
 - **Troubleshooting notes:**

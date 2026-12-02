@@ -7,15 +7,12 @@ library(ggplot2)
 library(imputeTS)
 library(jsonlite)
 library(rsconnect)
-library(sf)
 library(shiny)
 library(shiny.i18n)
 library(shinybusy)
 library(shinyjs)
 library(shinythemes)
 library(tidyverse)
-library(tmap)
-library(triangulr)
 library(writexl)
 
 # https://cran.r-project.org/web/packages/shiny.i18n/shiny.i18n.pdf
@@ -113,98 +110,6 @@ xprov_en <- read.csv("xprov.csv", stringsAsFactors = FALSE)
 xprov_fr <- read.csv("xprov_fr.csv", stringsAsFactors = FALSE)
 
 xprov <- if (currentlanguage == "en") xprov_en else xprov_fr
-
-# load census division map shapefile, select CDUID and CDname variables and transform to simple features object
-cdmap2 <- st_read(dsn = "cdmap", layer = "cdmap")
-
-cdmap1 <- cdmap2[c(1:2)]
-
-# extra steps for French version - provincial map download
-cdmap1_download <- cdmap1
-names(cdmap1_download)[1] <- paste("IDUDR")
-names(cdmap1_download)[2] <- paste("NOMDR")
-cdmap1_download$NOMDR[cdmap1_download$NOMDR == "Region 1"] <- paste("R", intToUtf8(0xe9), "gion 1", sep = "")
-cdmap1_download$NOMDR[cdmap1_download$NOMDR == "Region 2"] <- paste("R", intToUtf8(0xe9), "gion 2", sep = "")
-cdmap1_download$NOMDR[cdmap1_download$NOMDR == "Region 3"] <- paste("R", intToUtf8(0xe9), "gion 3", sep = "")
-cdmap1_download$NOMDR[cdmap1_download$NOMDR == "Region 4"] <- paste("R", intToUtf8(0xe9), "gion 4", sep = "")
-cdmap1_download$NOMDR[cdmap1_download$NOMDR == "Region 5"] <- paste("R", intToUtf8(0xe9), "gion 5", sep = "")
-cdmap1_download$NOMDR[cdmap1_download$NOMDR == "Region 6"] <- paste("R", intToUtf8(0xe9), "gion 6", sep = "")
-
-cdmap <- as(cdmap1, "sf")
-
-# reformat French CD names for both languages
-cdmap$CDNAME <- ifelse(cdmap$CDUID == 2451, paste("Maskinong", intToUtf8(0xe9), sep = ""),
-  ifelse(cdmap$CDUID == 2457, paste("La Vall", intToUtf8(0xe9), "e-du-Richelieu", sep = ""),
-    ifelse(cdmap$CDUID == 2466, paste("Montr", intToUtf8(0xe9), "al", sep = ""),
-      ifelse(cdmap$CDUID == 2483, paste("La Vall", intToUtf8(0xe9), "e-de-la-Gatineau", sep = ""),
-        ifelse(cdmap$CDUID == 2485, paste("T", intToUtf8(0xe9), "miscamingue", sep = ""),
-          ifelse(cdmap$CDUID == 2489, paste("La Vall", intToUtf8(0xe9), "e-de-l'Or", sep = ""),
-            ifelse(cdmap$CDUID == 2499, paste("Nord-du-Qu", intToUtf8(0xe9), "bec", sep = ""),
-              ifelse(cdmap$CDUID == 2402, paste("Le Rocher-Perc", intToUtf8(0xe9), sep = ""),
-                ifelse(cdmap$CDUID == 2404, paste("La Haute-Gasp", intToUtf8(0xe9), "sie", sep = ""),
-                  ifelse(cdmap$CDUID == 2407, paste("La Matap", intToUtf8(0xe9), "dia", sep = ""),
-                    ifelse(cdmap$CDUID == 2413, paste("T", intToUtf8(0xe9), "miscouata", sep = ""),
-                      ifelse(cdmap$CDUID == 2423, paste("Qu", intToUtf8(0xe9), "bec", sep = ""),
-                        ifelse(cdmap$CDUID == 2425, paste("L", intToUtf8(0xe9), "vis", sep = ""),
-                          ifelse(cdmap$CDUID == 2435, paste("M", intToUtf8(0xe9), "kinac", sep = ""),
-                            ifelse(cdmap$CDUID == 2438, paste("B", intToUtf8(0xe9), "cancour", sep = ""),
-                              ifelse(cdmap$CDUID == 2445, paste("Memphr", intToUtf8(0xe9), "magog", sep = ""),
-                                ifelse(cdmap$CDUID == 2475, paste("La Rivi", intToUtf8(0xe8), "re-du-Nord", sep = ""),
-                                  ifelse(cdmap$CDUID == 2497, paste("Sept-Rivi", intToUtf8(0xe8), "res--Caniapiscau", sep = ""),
-                                    ifelse(cdmap$CDUID == 2412, paste("Rivi", intToUtf8(0xe8), "re-du-Loup", sep = ""),
-                                      ifelse(cdmap$CDUID == 2433, paste("Lotbini", intToUtf8(0xe8), "re", sep = ""),
-                                        ifelse(cdmap$CDUID == 2495, paste("La Haute-C", intToUtf8(0xf4), "te-Nord", sep = ""),
-                                          ifelse(cdmap$CDUID == 2401, paste("Les ", intToUtf8(0xce), "les-de-la-Madeleine", sep = ""),
-                                            ifelse(cdmap$CDUID == 2432, paste("L'", intToUtf8(0xce), "rable", sep = ""),
-                                              ifelse(cdmap$CDUID == 2441, paste("Le Haut-Saint-Fran", intToUtf8(0xe7), "ois", sep = ""),
-                                                ifelse(cdmap$CDUID == 2442, paste("Le Val-Saint-Fran", intToUtf8(0xe7), "ois", sep = ""),
-                                                  ifelse(cdmap$CDUID == 2473, paste("Th", intToUtf8(0xe9), "r", intToUtf8(0xe8), "se-De Blainville", sep = ""),
-                                                    ifelse(cdmap$CDUID == 2403, paste("La C", intToUtf8(0xf4), "te-de-Gasp", intToUtf8(0xe9), sep = ""),
-                                                      ifelse(cdmap$CDUID == 2421, paste("La C", intToUtf8(0xf4), "te-de-Beaupr", intToUtf8(0xe9), sep = ""),
-                                                        ifelse(cdmap$CDUID == 2420, paste("L'", intToUtf8(0xce), "le-d'Orl", intToUtf8(0xe9), "ans", sep = ""), cdmap$CDNAME)
-                                                      )
-                                                    )
-                                                  )
-                                                )
-                                              )
-                                            )
-                                          )
-                                        )
-                                      )
-                                    )
-                                  )
-                                )
-                              )
-                            )
-                          )
-                        )
-                      )
-                    )
-                  )
-                )
-              )
-            )
-          )
-        )
-      )
-    )
-  )
-)
-
-cdmap_en <- cdmap
-cdmap_fr <- cdmap
-
-# extra steps for French version - interactive map
-names(cdmap_fr)[1] <- paste("IDUDR")
-names(cdmap_fr)[2] <- paste("NOMDR")
-cdmap_fr$NOMDR[cdmap_fr$NOMDR == "Region 1"] <- paste("R", intToUtf8(0xe9), "gion 1", sep = "")
-cdmap_fr$NOMDR[cdmap_fr$NOMDR == "Region 2"] <- paste("R", intToUtf8(0xe9), "gion 2", sep = "")
-cdmap_fr$NOMDR[cdmap_fr$NOMDR == "Region 3"] <- paste("R", intToUtf8(0xe9), "gion 3", sep = "")
-cdmap_fr$NOMDR[cdmap_fr$NOMDR == "Region 4"] <- paste("R", intToUtf8(0xe9), "gion 4", sep = "")
-cdmap_fr$NOMDR[cdmap_fr$NOMDR == "Region 5"] <- paste("R", intToUtf8(0xe9), "gion 5", sep = "")
-cdmap_fr$NOMDR[cdmap_fr$NOMDR == "Region 6"] <- paste("R", intToUtf8(0xe9), "gion 6", sep = "")
-
-cdmap <- if (currentlanguage == "en") cdmap_en else cdmap_fr
 
 three_en <- read.csv("Baseline_population_data.csv", stringsAsFactors = FALSE) # data includes 2 components: baseline rate and population projection(4)from 2001 to 2063, CD, province(NL)
 three_fr <- read.csv("Baseline_population_data_fr.csv", stringsAsFactors = FALSE) # French version
@@ -414,6 +319,28 @@ lifeyr6 <- function(pct2) {
 
 # functions for changes in life expectancy
 
+sample_triangular <- function(n, lower, upper, mode) {
+  if (length(n) != 1L || !is.numeric(n) || is.na(n) || !is.finite(n) || n < 0 || n != floor(n)) {
+    stop("`n` must be a non-negative integer.", call. = FALSE)
+  }
+  if (any(lengths(list(lower, upper, mode)) != 1L) ||
+      any(!vapply(list(lower, upper, mode), is.numeric, logical(1))) ||
+      any(!vapply(list(lower, upper, mode), is.finite, logical(1)))) {
+    stop("Triangular distribution parameters must be finite numeric scalars.", call. = FALSE)
+  }
+  if (lower > upper || mode < lower || mode > upper) {
+    stop("Triangular distribution parameters must satisfy lower <= mode <= upper.", call. = FALSE)
+  }
+  if (lower == upper) {
+    return(rep(lower, as.integer(n)))
+  }
+
+  if (n == 0) {
+    return(numeric())
+  }
+
+  triangle::rtriangle(n, a = lower, b = upper, c = mode)
+}
 
 valdist <- function(y, n, a1, a2, a3, a4, a5, normal_label = NULL, discrete_label = NULL, triangular_label = NULL) {
   nlab <- if (is.null(normal_label)) i18n$t("normal") else normal_label
@@ -424,7 +351,7 @@ valdist <- function(y, n, a1, a2, a3, a4, a5, normal_label = NULL, discrete_labe
   } else if (y == dlab) {
     return(sample(c(a1, a2, a3), size = n, replace = TRUE, prob = c(a4, a5, 1 - a4 - a5)))
   } else if (y == tlab) {
-    return(rtri(n, as.double(a2), as.double(a3), as.double(a1)))
+    return(sample_triangular(n, as.double(a2), as.double(a3), as.double(a1)))
   }
 } # loop for valuation distribution
 
@@ -486,7 +413,7 @@ ui <- function(request = NULL) {
       z-index: 2 !important;
     }
   ")),
-    tags$body(class = "container hidden test"), # the container class from theme.min.css perfectly replicates the width of Canada.c
+    tags$body(class = "container"), # the container class from theme.min.css perfectly replicates the width of Canada.ca
     # createDisconnectMessage(i18n),
     createErrorMessage("An error occurred. Please refresh the page and start again.", i18n),
     useShinyjs(),
@@ -2519,9 +2446,6 @@ ui <- function(request = NULL) {
         # tabPanel ("Reset/Restart" ),
       )
     ),
-    # tags$script(src = "scripts/wet-boew-4.min.js", type = "text/javascript"),
-    tags$script(src = "scripts/wet-boew.min.js", type = "text/javascript"),
-    tags$script(src = "scripts/wet-table.js", type = "text/javascript"),
     # Disconnect button for testing purposes only
     # actionButton("disconnect_button", "Disconnect")
   )
@@ -3447,10 +3371,6 @@ server <- function(input, output, session) {
 
   observeEvent(input$resetval, {
     reset("formval")
-  })
-
-  observeEvent(input$resetmap, {
-    reset("formmap")
   })
 
   observeEvent(input$link_instruction1, {
@@ -9738,88 +9658,6 @@ server <- function(input, output, session) {
   })
 
 
-  # generate interactive map
-
-  tmap_options(
-    check.and.fix = TRUE, basemaps = c(Canvas = "Esri.WorldTopoMap"),
-    overlays = c(Labels = paste0(
-      "http://services.arcgisonline.com/arcgis/rest/services/Canvas/",
-      "World_Topo_Map_Reference/MapServer/tile/{z}/{y}/{x}"
-    ))
-  )
-  df <- eventReactive(input$genmap, {
-    tm_shape(mapdata()) + tm_fill(
-      col = get_session_t("value"), title = paste(
-        input$mdy, ifelse(input$scenario == get_session_t("None"), "", paste(get_session_t("Scenario"), input$scenario)), ifelse(input$mdp == get_session_t("None"), "", input$mdp),
-        ifelse(mapep() == get_session_t("None"), "", mapep()), ifelse(mapmt() == get_session_t("Pollutant concentration"), "", mapmt()), ifelse(!mapep() == get_session_t("None"), "",
-          ifelse(input$mdp == "CO 24h", "(ppm)",
-            ifelse(input$mdp == "NO2" | input$mdp == "O3" | input$mdp == get_session_t("O3 Summer") | input$mdp == "SO2", "(ppb)", "(ug/m3)")
-          )
-        )
-      ),
-      palette = "Reds", n = 6, alpha = 0.5, id = get_session_t("CDNAME"), popup.vars = c(get_session_t("year"), get_session_t("scenario"), get_session_t("CDUID"), get_session_t("CDNAME"), "Province", get_session_t("pollutant"), get_session_t("endpoint"), get_session_t("metric"), get_session_t("value")),
-      popup.format = popup_workaround()
-    ) + tm_view(set.view = 4) + tm_layout(legend.format = legend_workaround(), legend.outside = TRUE) + tmap_options(qtm.minimap = TRUE) + tm_borders(col = "Black", lwd = 1, lty = "solid", alpha = NA, zindex = NA, group = NA)
-  })
-
-  # can't use i18n within a list, so need to create an object
-  popup_workaround <- reactive({
-    if (get_session_lang() == "en") {
-      list("value" = list(digits = 1), "year" = list(big.mark = ""), "CDUID" = list(big.mark = ""))
-    } else {
-      list("valeur" = list(digits = 1), "année" = list(big.mark = ""), "IDUDR" = list(big.mark = ""))
-    }
-  })
-
-  legend_workaround <- reactive({
-    if (get_session_lang() == "en") {
-      list(text.separator = "to")
-    } else {
-      list(text.separator = "à")
-    }
-  })
-
-  output$my_tmap <- renderTmap({
-    req(df())
-    df()
-  })
-
-  observeEvent(input$genmap, {
-    # Delay to ensure map rendering is complete
-    shinyjs::delay(1000, {
-      session$sendCustomMessage(type = "setMapHeight", list(height = "800px"))
-    })
-  })
-
-  tmap_mode("plot")
-
-  # generate national map for download
-  output$downm <- downloadHandler(
-    filename = function() {
-      paste0(input$mdy, ifelse(input$scenario == get_session_t("None"), "", paste(get_session_t("Scenario"), input$scenario)), ifelse(input$mdp == get_session_t("None"), "", input$mdp), ifelse(mapep() == get_session_t("None"), "", mapep()), ifelse(mapmt() == get_session_t("Pollutant concentration"), "", mapmt()), get_session_t("map"), ".jpg")
-    },
-    content = function(file) {
-      m <- tm_shape(mapdata()) + tm_fill(col = get_session_t("value"), title = paste(input$mdy, ifelse(input$scenario == get_session_t("None"), "", paste(get_session_t("Scenario"), input$scenario)), ifelse(input$mdp == get_session_t("None"), "", input$mdp), ifelse(mapep() == get_session_t("None"), "", mapep()), ifelse(mapmt() == get_session_t("Pollutant concentration"), "", mapmt()), ifelse(!mapep() == get_session_t("None"), "", ifelse(input$mdp == "CO 24h", "(ppm)", ifelse(input$mdp == "NO2" | input$mdp == "O3" | input$mdp == get_session_t("O3 Summer") | input$mdp == "SO2", "(ppb)", "(ug/m3)")))), palette = "Reds", id = get_session_t("value")) + tm_borders(col = "Grey", lwd = 1, lty = "solid", zindex = NA, group = NA)
-      tmap_save(m, file = file)
-    }
-  )
-
-
-  # generate provincial map for download based on user selected province
-  observe({
-    req(input$mdg)
-    enable("downp")
-  })
-
-  output$downmp <- downloadHandler(
-    filename = function() {
-      paste0(input$mdg, input$mdy, ifelse(input$scenario == get_session_t("None"), "", paste(get_session_t("Scenario"), input$scenario)), ifelse(input$mdp == get_session_t("None"), "", input$mdp), ifelse(mapep() == get_session_t("None"), "", mapep()), ifelse(mapmt() == get_session_t("Pollutant concentration"), "", mapmt()), get_session_t("map"), ".jpg")
-    },
-    content = function(file) {
-      mp <- tm_shape(mapdatap()) + tm_fill(col = get_session_t("value"), title = paste(input$mdy, ifelse(input$scenario == get_session_t("None"), "", paste(get_session_t("Scenario"), input$scenario)), ifelse(input$mdp == get_session_t("None"), "", input$mdp), ifelse(mapep() == get_session_t("None"), "", mapep()), ifelse(mapmt() == get_session_t("Pollutant concentration"), "", mapmt()), ifelse(!mapep() == get_session_t("None"), "", ifelse(input$mdp == "CO 24h", "(ppm)", ifelse(input$mdp == "NO2" | input$mdp == "O3" | input$mdp == get_session_t("O3 Summer") | input$mdp == "SO2", "(ppb)", "(ug/m3)")))), palette = "Reds", id = get_session_t("value")) + tm_borders(col = "Grey", lwd = 1, lty = "solid", zindex = NA, group = NA)
-      tmap_save(mp, file = file)
-    }
-  )
 }
 
 shinyApp(ui, server)

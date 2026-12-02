@@ -1,8 +1,11 @@
 # Use official Shiny base image
-FROM rocker/shiny:4.4.1
+FROM rocker/shiny:4.6
 
 # Install system dependencies and apply security updates
 RUN apt-get update && apt-get upgrade -y && apt-get install -y \
+    --no-install-recommends \
+    curl \
+    libuv1-dev \
     libudunits2-dev \
     libgdal-dev \
     libgeos-dev \
@@ -13,7 +16,8 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y \
 # Using /app instead of /home/shiny-app to avoid Azure App Service volume mounts
 WORKDIR /app
 
-# Copy renv files first (for package installation cache)
+# Copy renv metadata before application code so package restore remains cached
+# when only the application changes.
 COPY ./aqbat/renv.lock /app/renv.lock
 COPY ./aqbat/renv /app/renv
 COPY ./aqbat/.Rprofile /app/.Rprofile
@@ -21,11 +25,10 @@ COPY ./aqbat/.Rprofile /app/.Rprofile
 # Install renv (cached separately from package restore for better cache reuse)
 RUN R -e "install.packages('renv', repos='https://cloud.r-project.org')"
 
-# Restore packages (this layer will be cached if renv.lock hasn't changed)
+# Restore packages in a separate layer keyed by the lockfile and renv configuration.
 RUN R -e "renv::restore()"
 
-# Copy all app files (after renv restore to preserve package cache)
-# .dockerignore excludes renv files since they're already copied above
+# Copy app files after restore so application edits do not invalidate package installation.
 COPY ./aqbat/ /app/
 
 # Expose Shiny default port

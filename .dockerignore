@@ -1,9 +1,23 @@
-# Exclude other unnecessary files (renv files are copied explicitly first, then overwritten in bulk copy)
+# The Dockerfiles only copy aqbat; keep unrelated repository content out of the build context.
+.git/
+.github/
+images/
+src/
+
+# Exclude local R/RStudio state and renv libraries; packages are restored in the image.
+aqbat/.Rproj.user/
+aqbat/.Rhistory
+aqbat/.RData
+aqbat/.Ruserdata
+aqbat/renv/library/
+aqbat/renv/staging/
+aqbat/renv/python/
+aqbat/renv/local/
+
+# Exclude deployment and local-only app files.
 aqbat/.Rproj
 aqbat/rsconnect/
 aqbat/deploy.R
 aqbat/manifest.json
 aqbat/French names.txt
 aqbat/empty.csv
-
-# TEST
