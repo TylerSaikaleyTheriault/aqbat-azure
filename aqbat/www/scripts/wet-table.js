@@ -104,8 +104,40 @@ $(document).ready(function() {
     $(tbl).closest('.shiny-table').css('display', 'table');
   });
 
-  // Fix for NVDA double-reading table headers with DataTables
+  // Accessible sort headers (ART-4420). The bundled WET (v4.0.30) makes each <th>
+  // itself focusable and puts the sort instructions in its aria-label, so NVDA
+  // repeats header info. Match current WET instead: a real <button> inside the
+  // <th>, the header text as its name, the sort instructions in its title, and
+  // the sort icon hidden from screen readers. DataTables re-sets aria-label on
+  // every sort, so this runs on every draw. Sorting is still DataTables' own
+  // click handler on the <th> (as in WET's demo); the button click bubbles up to it.
+  // Resulting NVDA output matches the WET reference used by the ticket:
+  // "Column N, clickable Browser button Browser: activate for ascending sort".
+  function makeSortButtons(table) {
+    $(table).find('thead th.sorting, thead th.sorting_asc, thead th.sorting_desc').each(function() {
+      var $th = $(this);
+      var instructions = $th.attr('aria-label');
+      var $btn = $th.children('button.aqbat-sort-btn');
+
+      if (!$btn.length) {
+        $btn = $('<button type="button" class="aqbat-sort-btn"></button>');
+        $btn.attr('aria-controls', $th.attr('aria-controls'));
+        $btn.append($th.contents());
+        $th.append($btn);
+        // DataTables sorts on Enter keypress on the <th>. Enter on a button also
+        // fires a click, which would sort twice, so stop the keypress here.
+        $btn.on('keypress', function(ev) { ev.stopPropagation(); });
+      }
+      if (instructions) {
+        // Shiny pads header text with spaces (" Year : activate..."); tidy it.
+        $btn.attr('title', instructions.replace(/\s+/g, ' ').replace(/ :/, ':').trim());
+      }
+      $btn.find('.sorting-icons').attr('aria-hidden', 'true');
+      $th.removeAttr('aria-label tabindex aria-controls');
+    });
+  }
+
   $(document).on('draw.dt', function(e) {
-    $(e.target).find('th').removeAttr('aria-label');
+    makeSortButtons(e.target);
   });
 });
