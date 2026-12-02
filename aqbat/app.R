@@ -28,6 +28,24 @@ options(shiny.autoreload = TRUE)
 
 options(shiny.sanitize.errors = TRUE)
 
+# CACHE BUSTING - Shiny serves www/ files without Cache-Control, so browsers
+# (especially inside the host page's iframe, where Ctrl+F5 doesn't reach) keep
+# using old copies after a deploy. Append a short hash of each file's contents
+# to its URL: the URL changes only when the file changes.
+asset_hash <- function(path) {
+  file <- file.path("www", path)
+  if (!file.exists(file)) {
+    return("")
+  }
+  substr(unname(tools::md5sum(file)), 1, 8)
+}
+asset_url <- function(path) {
+  hash <- asset_hash(path)
+  if (hash == "") path else paste0(path, "?v=", hash)
+}
+# Scripts loaded later from JavaScript (utilities.js) read their hashes from here.
+dynamic_asset_versions <- list("scripts/wet-table.js" = asset_hash("scripts/wet-table.js"))
+
 # PAGES
 source("pages/summary.R", local = TRUE)
 
@@ -388,13 +406,14 @@ ui <- function(request = NULL) {
     title = i18n$t("AQBAT"),
     tags$head(
       tags$title(i18n$t("Air Quality Benefits Assessment Tool"), "|", i18n$t("Health Canada"), i18n$t("Infobase")),
-      tags$script(src = "scripts/iframeResizer.contentWindow.min.js", type = "application/javascript"),
-      tags$script(src = "scripts/save-load-url.js", type = "application/javascript"),
-      tags$script(src = "scripts/utilities.js", type = "application/javascript"),
-      tags$script(src = "scripts/jquery.magnific-popup.min.js", type = "application/javascript"),
+      tags$script(HTML(paste0("window.aqbatAssetVersions = ", toJSON(dynamic_asset_versions, auto_unbox = TRUE), ";"))),
+      tags$script(src = asset_url("scripts/iframeResizer.contentWindow.min.js"), type = "application/javascript"),
+      tags$script(src = asset_url("scripts/save-load-url.js"), type = "application/javascript"),
+      tags$script(src = asset_url("scripts/utilities.js"), type = "application/javascript"),
+      tags$script(src = asset_url("scripts/jquery.magnific-popup.min.js"), type = "application/javascript"),
       # tags$script(src = "scripts/handle-internal-anchor.js", type = "application/javascript"),
-      tags$link(rel = "stylesheet", href = "styles/theme.min.css", type = "text/css"), # Canada.ca theming
-      tags$link(rel = "stylesheet", href = "styles/aqbat.css", type = "text/css") # Custom styles
+      tags$link(rel = "stylesheet", href = asset_url("styles/theme.min.css"), type = "text/css"), # Canada.ca theming
+      tags$link(rel = "stylesheet", href = asset_url("styles/aqbat.css"), type = "text/css") # Custom styles
     ),
     useShinyjs(),
     extendShinyjs(text = jscode, functions = "reload"),

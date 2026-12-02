@@ -70,13 +70,22 @@ $(document).ready(function () {
     });
   }
 
+  // Add the content hash set by app.R (window.aqbatAssetVersions) so browsers
+  // fetch a new copy after each deploy instead of reusing a cached one.
+  function versionedUrl(path) {
+    var versions = window.aqbatAssetVersions || {};
+    return versions[path] ? path + '?v=' + versions[path] : path;
+  }
+
   function loadWetBoew() {
     if (window.aqbatWetBoewLoadStarted) return;
     window.aqbatWetBoewLoadStarted = true;
 
+    // wet-boew.min.js is left unversioned: it's a fixed vendor file, and WET
+    // works out its own base path from this script's URL.
     loadScript('scripts/wet-boew.min.js')
       .then(function () {
-        return loadScript('scripts/wet-table.js');
+        return loadScript(versionedUrl('scripts/wet-table.js'));
       })
       .then(function () {
         if (!window.wb) {
