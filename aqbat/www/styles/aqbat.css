@@ -440,3 +440,23 @@ html body #ss-overlay {
   min-height: 150px;
   width: 100%;
 }
+
+/* Sortable table headers (ART-4420): the <button> added by wet-table.js should look like the
+   header text, as in WET's own tables, while keeping a visible keyboard focus indicator. */
+table.dataTable thead th > button.aqbat-sort-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  font: inherit;
+  font-weight: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+table.dataTable thead th > button.aqbat-sort-btn:focus-visible {
+  outline: 2px solid #0535d2;
+  outline-offset: 2px;
+}
