@@ -129,8 +129,14 @@ $(document).ready(function() {
         $btn.on('keypress', function(ev) { ev.stopPropagation(); });
       }
       if (instructions) {
-        // Shiny pads header text with spaces (" Year : activate..."); tidy it.
-        $btn.attr('title', instructions.replace(/\s+/g, ' ').replace(/ :/, ':').trim());
+        // WET's French dictionary stores the sort text with an HTML entity
+        // ("&#160;: activer pour tri ascendant") and DataTables copies it into
+        // aria-label verbatim, so screen readers read "&#160;" aloud. Decode it.
+        // Shiny also pads header text with spaces (" Year : activate..."), so
+        // collapse whitespace, then put the colon back per language: "Year:" in
+        // English, "Année :" (non-breaking space) in French.
+        var colon = document.documentElement.lang === 'fr' ? ' :' : ':';
+        $btn.attr('title', stripHtml(instructions).replace(/\s+/g, ' ').trim().replace(/ ?:/, colon));
       }
       $btn.find('.sorting-icons').attr('aria-hidden', 'true');
       $th.removeAttr('aria-label tabindex aria-controls');
